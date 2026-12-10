@@ -88,7 +88,8 @@ class SettingsActivity : AppCompatActivity() {
                 loadFineLargeInc = d(b.editLoadFineLarge.text.toString(), s.loadFineLargeInc),
                 loadCoarseSmallInc = d(b.editLoadCoarseSmall.text.toString(), s.loadCoarseSmallInc),
                 loadCoarseLargeInc = d(b.editLoadCoarseLarge.text.toString(), s.loadCoarseLargeInc),
-                loadResolutionFine = b.switchLoadResFine.isChecked
+                loadResolutionFine = b.switchLoadResFine.isChecked,
+                rampRate = s.rampRate // not edited here; keep the operator's last ramp
             )
             SettingsStore.save(this, out)
             finish()
