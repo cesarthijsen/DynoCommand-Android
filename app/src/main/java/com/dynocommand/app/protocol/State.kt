@@ -2,6 +2,10 @@ package com.dynocommand.app.protocol
 
 import kotlin.math.PI
 
+/** Ramp-rate limits (km/h/s) — original PdaSettings.xml RampRateMin / RampRateMax. */
+const val RAMP_MIN = 0.0
+const val RAMP_MAX = 200.0
+
 /** What the operator wants the dyno to do — read by the TX loop each cycle. */
 class CommandState {
     var mode = DynoMode.NoLoad
@@ -11,16 +15,26 @@ class CommandState {
     /** Governed value actually sent by the knob packet (active unit). */
     var targetSpeed = 0.0
     var targetLoad = 0.0
-    /** Operator-set ramp rate. */
-    var rampRate = 80.0
+    /** Operator-set ramp rate, km/h per second — the same number the original handheld
+     *  displayed AND sent. Initialised from settings (see defaultRampRateKphs). */
+    var rampRate = 198.0
     /** Operator-defined run start speed (active speed unit). Mirrored from settings. */
     var startSpeed = 80.0
     /** True while a shootout is active (PC owns the ramp rate); mirrored from received state. */
     var shootoutActive = false
-    /** PC-dictated ramp rate, mirrored from received state. */
+    /** PC-dictated ramp rate, mirrored from received state — CORE units (roller revs/s per s). */
     var pcRampRate = 0.0
-    /** Rate actually sent: the PC's during a shootout, otherwise the operator's. */
-    val effectiveRampRate: Double get() = if (shootoutActive) pcRampRate else rampRate
+    /** PC ramp rate converted to km/h/s, exactly as the original's SYS_Unit(revsps -> rampratekph) did. */
+    val pcRampRateKphs: Double get() = pcRampRate * rollerCircumference * 3.6
+    /** Rate actually sent, in km/h/s: the PC's during a shootout, otherwise the operator's.
+     *  The original CommandModule sent get_BaseValue() of the current ramp SYS_Unit, which is
+     *  the km/h/s working value rounded to 0 dp — for BOTH the operator and PC ramp. */
+    val effectiveRampRate: Double get() = if (shootoutActive) pcRampRateKphs else rampRate
+
+    /** Original handheld default: SYS_Unit(revsps, rampratekph, 80) stores 80 CORE units,
+     *  i.e. 80 x circumference x 3.6 km/h/s (~198 on a 0.2186 m roller), clamped to the max. */
+    fun defaultRampRateKphs(): Double =
+        Math.round(80.0 * rollerCircumference * 3.6).toDouble().coerceIn(RAMP_MIN, RAMP_MAX)
     var balance = 0.0
     var balanceActive = false
 
