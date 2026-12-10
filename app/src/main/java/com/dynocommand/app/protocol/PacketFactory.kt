@@ -31,7 +31,8 @@ object PacketFactory {
                 active = 1
             }
             DynoMode.Load -> { value = (s.targetLoad * 10.0).toInt(); active = 1 }
-            DynoMode.RampUp, DynoMode.RampHold, DynoMode.RampDown -> value = s.effectiveRampRate.toInt()
+            DynoMode.RampUp, DynoMode.RampHold, DynoMode.RampDown ->
+                value = Math.round(s.effectiveRampRate).toInt().coerceIn(0, 0xFFFF) // km/h/s, rounded like the original
             else -> {}
         }
         return CanPacket().apply {
