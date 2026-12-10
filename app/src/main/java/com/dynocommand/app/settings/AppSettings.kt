@@ -51,7 +51,9 @@ data class AppSettings(
     var loadCoarseSmallInc: Double = 1.0,
     var loadCoarseLargeInc: Double = 10.0,
     /** true = fine (0.1 / 5), false = coarse (1 / 10). Persisted like the original's LoadResolution. */
-    var loadResolutionFine: Boolean = true
+    var loadResolutionFine: Boolean = true,
+    /** Last manual ramp rate, km/h/s. -1 = never set: use the original's default (~198). */
+    var rampRate: Double = -1.0
 ) {
     fun maxForCurrentUnit(): Double = when (speedUnits) {
         SpeedUnit.Rpm -> speedMaxRpm
@@ -131,7 +133,8 @@ object SettingsStore {
             loadFineLargeInc = p.getFloat("load_fl", 5f).toDouble(),
             loadCoarseSmallInc = p.getFloat("load_cs", 1f).toDouble(),
             loadCoarseLargeInc = p.getFloat("load_cl", 10f).toDouble(),
-            loadResolutionFine = p.getBoolean("load_fine", true)
+            loadResolutionFine = p.getBoolean("load_fine", true),
+            rampRate = p.getFloat("ramp_kphs", -1f).toDouble()
         )
     }
 
@@ -167,6 +170,7 @@ object SettingsStore {
             putFloat("load_cs", s.loadCoarseSmallInc.toFloat())
             putFloat("load_cl", s.loadCoarseLargeInc.toFloat())
             putBoolean("load_fine", s.loadResolutionFine)
+            putFloat("ramp_kphs", s.rampRate.toFloat())
             apply()
         }
     }
