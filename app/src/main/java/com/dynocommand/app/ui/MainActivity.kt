@@ -31,6 +31,8 @@ import com.dynocommand.app.protocol.SpeedControl
 import com.dynocommand.app.protocol.SpeedUnit
 import com.dynocommand.app.protocol.TransmissionType
 import com.dynocommand.app.service.DynoConnectionService
+import com.dynocommand.app.protocol.RAMP_MAX
+import com.dynocommand.app.protocol.RAMP_MIN
 import com.dynocommand.app.settings.AppSettings
 import com.dynocommand.app.settings.SettingsStore
 import kotlin.math.abs
@@ -187,6 +189,9 @@ class MainActivity : AppCompatActivity() {
         c.speedMaxRpm = settings.speedMaxRpm
         c.startSpeed = settings.startSpeed
         c.edmAddress = settings.edmAddress
+        // Manual ramp: last value used, else the original handheld's startup default.
+        c.rampRate = (if (settings.rampRate >= 0) settings.rampRate else c.defaultRampRateKphs())
+            .coerceIn(RAMP_MIN, RAMP_MAX)
         if (c.requestedSpeed > settings.maxForCurrentUnit()) c.requestedSpeed = settings.maxForCurrentUnit()
         c.targetLoad = c.targetLoad.coerceIn(settings.loadMin, settings.loadMax)
         selectedMac = settings.edmAddress
@@ -401,7 +406,9 @@ class MainActivity : AppCompatActivity() {
     private fun nudgeRamp(amount: Double) {
         if (controller.state.shootoutActive) return // PC owns the ramp during a shootout
         val c = controller.command
-        c.rampRate = (c.rampRate + amount).coerceAtLeast(0.0)
+        c.rampRate = (c.rampRate + amount).coerceIn(RAMP_MIN, RAMP_MAX)
+        settings.rampRate = c.rampRate
+        SettingsStore.save(this, settings) // remember it for next time
     }
 
     private fun nudgeBalance(amount: Double) {
@@ -624,7 +631,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Shootout banner + ramp-rate read-out (PC owns the rate during a shootout).
-        val pcKphs = s.pcRampRate * c.rollerCircumference * 3.6
+        val pcKphs = c.pcRampRateKphs
         val rampText: String
         if (s.shootoutActive) {
             b.txtShootout.visibility = View.VISIBLE
